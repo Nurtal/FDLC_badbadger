@@ -7,7 +7,7 @@ navire en trois niveaux : la cale, l'entrepont, le pont.
 - **Éditeur** : `scripts/godot.sh --editor`
 - **Tests** : `scripts/test.sh`, sans fenêtre, quelques secondes
 - **Refaire les sprites** : `python3 tools/build_atlas.py` (numpy et Pillow)
-- **Repeindre les décors** : `python3 tools/paint_backgrounds.py [hold|gundeck|deck]`
+- **Repeindre décors et tonneaux** : `python3 tools/paint_backgrounds.py [hold|gundeck|deck|props]`
   (numpy et Pillow, sans Godot, environ 15 s par scène)
 
 ## Où changer quoi
@@ -30,7 +30,6 @@ l'éditeur une fois ou supprimer `.godot/` pour rafraîchir l'index.
 ## Provisoire
 
 - Les ennemis sont le blaireau reteinté par `coat.gdshader`.
-- Les tonneaux cassables et les rations sont des formes dessinées par `game/prop.gd`.
 - Aucun son. L'équilibrage n'a été éprouvé que par le robot des tests.
 - Quatre poses d'origine sont écartées, car la lame se confond avec le parchemin :
   marche 3, taille 3, garde 3 (planche « animations »), victoire 2 (planche « sprites »).

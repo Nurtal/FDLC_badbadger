@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Peint les décors des trois niveaux dans assets/backgrounds/.
+"""Peint les décors des trois niveaux (assets/backgrounds/) et les objets (assets/props.png).
 
-    python3 tools/paint_backgrounds.py [hold|gundeck|deck ...]
+    python3 tools/paint_backgrounds.py [hold|gundeck|deck|props ...]
 
 Dimensions prévues pour game/levels.gd : largeur du niveau x 720. Le plancher
 commence à y = 430 et les combattants marchent entre y = 480 et 680 : rien de
@@ -564,10 +564,39 @@ def deck():
     return c
 
 
-SCENES = {"hold": hold, "gundeck": gundeck, "deck": deck}
+# --- objets du jeu --------------------------------------------------------------
+def props():
+    """Trois cases de 160 x 140, posées en (80, 130) : tonneau, débris, ration."""
+    c = Canvas(480, 140, 5)
+    c.col[:] = rgb("8a5730")
+    # tonneau cassable : bois clair et marque rouge, pour le distinguer du décor
+    barrel(c, 80, 126, 38, 98, "d39a58")
+    for s in (-1, 1):
+        c.shape([(80 - s * 15 - 4, 64), (80 - s * 15 + 5, 62), (80 + s * 15 + 4, 91), (80 + s * 15 - 5, 93)], "c8402f", ink=1.7, wob=.7, rim=.3)
+    # débris : douelles éclatées et cercle tordu
+    for x, y, w, h, t in ((178, 116, 62, 13, -.16), (262, 118, 52, 13, .2), (196, 126, 88, 12, .04)):
+        c.shape([(x, y - 4), (x + w * .5, y - 5 + w * .5 * t), (x + w - 5, y - 5 + w * t), (x + w + 3, y + w * t), (x + w - 7, y + h * .5 + w * t),
+                 (x + w - 1, y + h - 4 + w * t), (x + w * .5, y + h - 4 + w * .5 * t), (x + 5, y + h - 4), (x - 5, y + h * .3)],
+                "d39a58", ink=2.3, streak=.14, rim=.45)
+        c.line([(x + 9, y + 3 + 9 * t), (x + w * .7, y + 2 + w * .7 * t)], 1.3, .6)
+    c.rope(curve([(292, 104), (306, 112), (298, 125), (280, 128)]), 5, IRON, False, 1.7)
+    # ration : jambon sur l'os
+    c.shape(curve([(424, 101), (440, 90), (443, 82), (451, 84), (452, 91), (459, 94), (456, 102), (447, 101), (432, 111)], 5, True),
+            "f1e3c2", ink=2.4, wob=.3, rim=.4)
+    c.shape(curve([(362, 108), (368, 88), (390, 77), (414, 84), (433, 100), (430, 112), (408, 124), (378, 126)], 6, True),
+            "c2643a", ink=2.9, wob=.5, blot=.16, ly=.4, rim=.5)
+    c.shape(curve([(364, 109), (370, 94), (383, 93), (390, 107), (383, 121), (371, 121)], 5, True), "eda184", ink=2, wob=.4, rim=.3)
+    c.shape(oval(377, 107, 5, 6, 14), "f1e3c2", ink=1.7, wob=.2)
+    c.line(curve([(396, 90), (408, 92), (419, 100)]), 1.8, .6)
+    c.line(curve([(399, 103), (409, 105), (416, 111)]), 1.8, .6)
+    return c
+
+
+SCENES = {"hold": hold, "gundeck": gundeck, "deck": deck, "props": props}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or SCENES:
-        SCENES[name]().finish(OUT / f"{name}.png")
-        print("peint :", OUT / f"{name}.png")
+        path = (OUT.parent if name == "props" else OUT) / f"{name}.png"
+        SCENES[name]().finish(path, brush=2 if name == "props" else 3, cutout=name == "props")
+        print("peint :", path)

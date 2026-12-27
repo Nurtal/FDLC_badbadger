@@ -70,6 +70,7 @@ class Canvas:
         self.w, self.h = w, h
         self.col = np.zeros((h, w, 3), np.float32)
         self.ink = np.zeros((h, w), np.float32)
+        self.cover = np.zeros((h, w), np.float32)   # zone peinte, pour les objets détourés
         self.r = random.Random(seed)
         g = np.random.default_rng(seed)
         self.blot = _noise(g, [((8, 8), 1), ((19, 19), .7), ((47, 47), .4)])
@@ -153,6 +154,7 @@ class Canvas:
         a = (m * alpha)[..., None]
         win = np.s_[y0:y1, x0:x1]
         self.col[win] = self.col[win] * (1 - a) + c * a
+        self.cover[win] = np.maximum(self.cover[win], m * alpha)
         if ink_hide:
             self.ink[win] *= 1 - m * alpha
 
@@ -283,7 +285,8 @@ class Canvas:
         self.col[y0:y1, x0:x1] += (rgb(color) - self.col[y0:y1, x0:x1] * .5) * k
 
     # --- sortie --------------------------------------------------------------
-    def finish(self, path, brush=3):
+    def finish(self, path, brush=3, cutout=False):
+        """cutout : fond transparent, seuls les objets peints restent (sans leurs ombres)."""
         out = np.empty((self.h, self.w, 3), np.uint8)
         pad = 2 * brush
         for x in range(0, self.w, 600):           # par bandes : peu de mémoire
@@ -295,7 +298,11 @@ class Canvas:
             c = c * (1 - k) + INK * k
             e = min(x + 600, self.w)
             out[:, x:e] = np.clip(c[:, x - a:e - a], 0, 255)
-        Image.fromarray(out).save(path, optimize=True)
+        im = Image.fromarray(out)
+        if cutout:
+            a = np.clip(np.maximum(self.cover, self.ink), 0, 1)
+            im.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
+        im.save(path, optimize=True)
 
 
 def kuwahara(c, r):

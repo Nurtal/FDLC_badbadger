@@ -1,10 +1,16 @@
 class_name Prop
 extends Node2D
-## Tonneau à casser, qui laisse une ration de soin.
+## Tonneau à casser, qui laisse une ration de soin. Dessins : tools/paint_backgrounds.py.
 
 const HEAL := 4
+const CELL := Vector2(160, 140)
+const FOOT := Vector2(80, 130)  # point au sol dans une case
+enum Cell { BARREL, DEBRIS, RATION }
 
 var broken := false
+
+# Gardée ici : le dessin ne retient pas la texture.
+var _sheet: Texture2D = load("res://assets/props.png")
 
 
 func smash() -> void:
@@ -13,14 +19,15 @@ func smash() -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.2))
+	draw_circle(Vector2.ZERO, 52.0, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2.ZERO)
 	if broken:
-		draw_circle(Vector2(0, -14), 15.0, Color("a8562e"))
-		draw_circle(Vector2(-4, -18), 6.0, Color("d58a52"))
-		draw_line(Vector2(12, -22), Vector2(28, -34), Color("efe2c4"), 7.0)
-		return
-	draw_rect(Rect2(-34, -92, 68, 92), Color("7a4a28"))
-	draw_rect(Rect2(-39, -72, 78, 52), Color("7a4a28"))
-	for x: float in [-18.0, 0.0, 18.0]:
-		draw_line(Vector2(x, -90), Vector2(x, -2), Color("5d371d"), 2.0)
-	for y: float in [-76.0, -24.0]:
-		draw_rect(Rect2(-39, y, 78, 8), Color("33261f"))
+		_stamp(Cell.DEBRIS, Vector2.ZERO)
+		_stamp(Cell.RATION, Vector2(0, -8))
+	else:
+		_stamp(Cell.BARREL, Vector2.ZERO)
+
+
+func _stamp(cell: Cell, at: Vector2) -> void:
+	draw_texture_rect_region(_sheet, Rect2(at - FOOT, CELL), Rect2(Vector2(cell * CELL.x, 0), CELL))

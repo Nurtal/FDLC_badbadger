@@ -1,9 +1,11 @@
 extends Node
-## Enchaîne titre, niveaux et fins de partie.
+## Enchaîne titre, choix du pirate, niveaux et fins de partie.
 
 var level := 0
 var stage: Stage
 var hud := Hud.new()
+var picker := Picker.new()
+var hero := &"badger"
 var waiting := true  # un message est affiché, le jeu est figé
 
 var _paused := false
@@ -12,6 +14,7 @@ var _paused := false
 func _ready() -> void:
 	Controls.setup()
 	add_child(hud)
+	add_child(picker)
 	load_level(0)
 	_wait("Bad Badger", Controls.HELP)
 
@@ -21,7 +24,7 @@ func load_level(index: int) -> void:
 	if stage:
 		stage.queue_free()
 	stage = Stage.new()
-	stage.setup(Levels.LEVELS[level])
+	stage.setup(Levels.LEVELS[level], hero)
 	stage.finished.connect(_on_finished)
 	add_child(stage)
 	hud.update(stage)
@@ -29,6 +32,10 @@ func load_level(index: int) -> void:
 
 func _physics_process(dt: float) -> void:
 	if waiting:
+		if picker.visible:
+			for way: StringName in [&"left", &"right"]:
+				if Input.is_action_just_pressed(way):
+					picker.turn(1 if way == &"right" else -1)
 		if Input.is_action_just_pressed(&"confirm"):
 			_resume()
 		return
@@ -52,7 +59,7 @@ func _pause() -> void:
 
 func _on_finished(won: bool) -> void:
 	if not won:
-		_wait("Le blaireau est à terre", "Entrée pour recommencer : %s" % Levels.LEVELS[level].name)
+		_wait("%s est à terre" % stage.player.label, "Entrée pour recommencer : %s" % Levels.LEVELS[level].name)
 	elif level + 1 < Levels.LEVELS.size():
 		_wait("%s est à nous !" % Levels.LEVELS[level].name, "Entrée pour monter : %s" % Levels.LEVELS[level + 1].name)
 	else:
@@ -65,11 +72,19 @@ func _wait(title: String, text: String) -> void:
 	hud.show_message(title, text)
 
 
+## Entrée : la pause reprend le jeu ; tout autre message mène au choix du pirate, puis au niveau.
 func _resume() -> void:
-	waiting = false
-	OS.low_processor_usage_mode = false
 	hud.show_message("", "")
-	if not _paused and stage.over:
-		var won := not stage.player.is_dead()
-		load_level((level + 1) % Levels.LEVELS.size() if won else level)
+	if not _paused and not picker.visible:
+		if stage.over:
+			load_level((level + 1) % Levels.LEVELS.size() if not stage.player.is_dead() else level)
+		picker.open(Levels.LEVELS[level].name)
+		return
+	if picker.visible:
+		picker.visible = false
+		if picker.who != hero:
+			hero = picker.who
+			load_level(level)
+	waiting = false
 	_paused = false
+	OS.low_processor_usage_mode = false

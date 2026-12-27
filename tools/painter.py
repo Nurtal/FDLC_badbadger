@@ -286,6 +286,9 @@ class Canvas:
 
     # --- sortie --------------------------------------------------------------
     def finish(self, path, brush=3, cutout=False):
+        self.render(brush, cutout).save(path, optimize=True)
+
+    def render(self, brush=3, cutout=False):
         """cutout : fond transparent, seuls les objets peints restent (sans leurs ombres)."""
         out = np.empty((self.h, self.w, 3), np.uint8)
         pad = 2 * brush
@@ -302,7 +305,7 @@ class Canvas:
         if cutout:
             a = np.clip(np.maximum(self.cover, self.ink), 0, 1)
             im.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
-        im.save(path, optimize=True)
+        return im
 
 
 def kuwahara(c, r):

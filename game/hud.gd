@@ -10,6 +10,7 @@ var _go := _make_label(40, 150)
 var _veil := ColorRect.new()
 var _life := 0.0
 var _boss := -1.0
+var _who := ""
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func show_message(title: String, text: String) -> void:
 func update(stage: Stage) -> void:
 	var b := stage.boss()
 	_life = stage.player.hp / float(stage.player.max_hp)
+	_who = stage.player.label
 	_boss = b.hp / float(b.max_hp) if b else -1.0
 	_boss_name.text = b.label if b else ""
 	_go.visible = not stage.fighting and not stage.over and stage.wave > 0
@@ -41,6 +43,8 @@ func update(stage: Stage) -> void:
 
 func _draw_bars() -> void:
 	_bar(Rect2(32, 28, 360, 24), _life, Color("c8402f"))
+	_bars.draw_string_outline(ThemeDB.fallback_font, Vector2(32, 78), _who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Color("1a100b"))
+	_bars.draw_string(ThemeDB.fallback_font, Vector2(32, 78), _who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f6e6c8"))
 	if _boss >= 0.0:
 		_bar(Rect2(340, 680, 600, 18), _boss, Color("8a5bb0"))
 

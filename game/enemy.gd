@@ -1,9 +1,12 @@
 class_name Enemy
 extends Fighter
-## Mutin : s'approche, attend son tour, frappe. La scène limite le nombre
+## Rat mutin : s'approche, attend son tour, frappe. La scène limite le nombre
 ## d'attaquants simultanés (may_attack).
 
 const COAT := preload("res://game/coat.gdshader")
+
+## Mêmes règles que le blaireau, sans la traînée de sabre : les rats ont deux dagues.
+static var MOVES := _daggers()
 
 var boss := false
 var attacks: Array = [&"slash"]
@@ -16,9 +19,19 @@ var _cooldown := 0.8
 var _next := &"slash"
 
 
+static func _daggers() -> Dictionary:
+	var out := {}
+	for attack: StringName in ATTACKS:
+		out[attack] = ATTACKS[attack].duplicate()
+		out[attack].erase("arc")
+	return out
+
+
 static func create(kind: StringName, random: RandomNumberGenerator) -> Enemy:
 	var k: Dictionary = Levels.KINDS[kind]
 	var e := Enemy.new()
+	e.dress(&"rat")
+	e.moves = MOVES
 	e.label = k.label
 	e.max_hp = k.hp
 	e.hp = k.hp
@@ -54,7 +67,7 @@ func think(target: Fighter, dt: float) -> void:
 	_cooldown -= dt
 	var gap := target.position - position
 	var side := 1 if gap.x > 0.0 else -1
-	var reach: float = ATTACKS[_next].reach * 0.8
+	var reach: float = moves[_next].reach * 0.8
 	var attacking := may_attack and wants_attack() and not target.is_dead()
 	# sans tour d'attaque, il tient ses distances
 	var goal := Vector2(target.position.x - side * (reach * 0.8 if attacking else 250.0), target.position.y)

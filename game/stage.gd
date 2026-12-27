@@ -25,8 +25,8 @@ var _rng := RandomNumberGenerator.new()
 var _dead_time := 0.0
 
 
-func setup(level: Dictionary) -> void:
-	Atlas.load_once()
+func setup(level: Dictionary, hero := &"badger") -> void:
+	Atlas.keep([hero, &"rat"])
 	_rng.seed = 7
 	width = level.width
 	_waves = level.waves
@@ -36,8 +36,7 @@ func setup(level: Dictionary) -> void:
 	add_child(back)
 	_actors.y_sort_enabled = true
 	add_child(_actors)
-	player = Fighter.new()
-	player.mercy = 0.8
+	player = Cast.create(hero)
 	player.position = Vector2(200, 580)
 	_actors.add_child(player)
 	for x: float in level.barrels:
@@ -67,6 +66,7 @@ func step(dt: float) -> void:
 	for e in enemies:
 		_strike(e, player)
 		_strike(player, e)
+	_shoot()
 	_props()
 	_bury()
 	_progress(dt)
@@ -91,23 +91,45 @@ func _keep_in(f: Fighter, left: float, right: float) -> void:
 
 func _reaches(from: Fighter, at: Vector2, radius: float) -> bool:
 	var ahead := (at.x - from.position.x) * from.facing
-	return (ahead > -20.0 and ahead < Fighter.ATTACKS[from.state].reach + radius
+	var behind := 20.0 if not from.moves[from.state].has("around") else 150.0
+	return (ahead > -behind and ahead < from.moves[from.state].reach + radius
 		and absf(at.y - from.position.y) < HIT_DEPTH)
 
 
 func _strike(from: Fighter, to: Fighter) -> void:
-	if not from.is_striking() or from.struck.has(to) or to.height > 90.0:
+	if not from.is_striking() or from.moves[from.state].has("shot") or from.struck.has(to) or to.height > 90.0:
 		return
 	if _reaches(from, to.position, 20.0):
 		from.struck.append(to)
-		var a: Dictionary = Fighter.ATTACKS[from.state]
+		var a: Dictionary = from.moves[from.state]
 		to.take_hit(a.damage, from.position.x, a.push)
+
+
+## Un tir part d'un coup et s'arrête sur la première cible : rat ou tonneau.
+func _shoot() -> void:
+	if not player.is_striking() or not player.moves[player.state].has("shot") or player.shot_at >= 0.0:
+		return
+	var a: Dictionary = player.moves[player.state]
+	player.shot_at = a.reach
+	var target: Node2D = null
+	for n: Node2D in enemies + props:
+		if n is Enemy and (n.is_dead() or n.height > 90.0) or n is Prop and n.broken:
+			continue
+		var gap := absf(n.position.x - player.position.x)
+		if _reaches(player, n.position, 20.0) and gap < player.shot_at:
+			target = n
+			player.shot_at = gap
+	if target is Enemy:
+		target.take_hit(a.damage, player.position.x, a.push)
+	elif target is Prop:
+		target.smash()
 
 
 func _props() -> void:
 	for p: Prop in props.duplicate():
 		if not p.broken:
-			if player.is_striking() and _reaches(player, p.position, 34.0):
+			if (player.is_striking() and not player.moves[player.state].has("shot")
+					and _reaches(player, p.position, 34.0)):
 				p.smash()
 		elif (player.hp < player.max_hp and not player.is_dead()
 				and absf(p.position.x - player.position.x) < 50.0
